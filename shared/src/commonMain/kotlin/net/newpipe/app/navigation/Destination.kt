@@ -15,6 +15,24 @@ import kotlinx.serialization.Serializable
 sealed interface Destination : NavKey {
 
     @Serializable
+    data object UpdateSettings : Destination
+
+    @Serializable
+    data object ContentSettings : Destination
+
+    @Serializable
+    data object HistorySettings : Destination
+
+    @Serializable
+    data object NotificationSettings : Destination
+
+    @Serializable
+    data object DownloadSettings : Destination
+
+    @Serializable
+    data object DebugSettings : Destination
+
+    @Serializable
     data object PlayerSettings : Destination
 
     @Serializable
@@ -29,4 +47,3 @@ sealed interface Destination : NavKey {
     @Serializable
     data object About : Destination
 }
-

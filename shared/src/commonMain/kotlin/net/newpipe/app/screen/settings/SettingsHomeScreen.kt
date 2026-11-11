@@ -60,6 +60,30 @@ fun SettingsHomeScreen(
                             Destination.VideoAudioSettings
                         )
 
+                        SettingsCategoryType.DEBUG -> navigator.navigateTo(
+                            Destination.DebugSettings
+                        )
+
+                        SettingsCategoryType.DOWNLOADS -> navigator.navigateTo(
+                            Destination.DownloadSettings
+                        )
+
+                        SettingsCategoryType.HISTORY -> navigator.navigateTo(
+                            Destination.HistorySettings
+                        )
+
+                        SettingsCategoryType.CONTENT -> navigator.navigateTo(
+                            Destination.ContentSettings
+                        )
+
+                        SettingsCategoryType.NOTIFICATIONS -> navigator.navigateTo(
+                            Destination.NotificationSettings
+                        )
+
+                        SettingsCategoryType.UPDATES -> navigator.navigateTo(
+                            Destination.UpdateSettings
+                        )
+
                         // TODO: wire remaining sub-screens as they are migrated
                         else -> Unit
                     }
