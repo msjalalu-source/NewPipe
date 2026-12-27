@@ -80,7 +80,10 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 import us.shandian.giga.get.MissionRecoveryInfo;
 import us.shandian.giga.postprocessing.Postprocessing;
 import us.shandian.giga.service.DownloadManager;
@@ -857,8 +860,24 @@ public class DownloadDialog extends DialogFragment
         }
 
         // check for existing file with the same name
-        checkSelectedDownload(mainStorage, mainStorage.findFile(filenameTmp), filenameTmp,
-                mimeTmp);
+        // searching a folder can be slow, so do it in the background
+        final String filename = filenameTmp;
+        final String mime = mimeTmp;
+        okButton.setEnabled(false);
+        disposables.add(Single
+                .fromCallable(() -> Optional.ofNullable(mainStorage.findFile(filename)))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(found -> {
+                    okButton.setEnabled(true);
+                    if (isAdded() && !isStateSaved()) {
+                        checkSelectedDownload(mainStorage, found.orElse(null), filename, mime);
+                    }
+                }, throwable -> {
+                    okButton.setEnabled(true);
+                    ErrorUtil.createNotification(requireContext(), new ErrorInfo(throwable,
+                            UserAction.DOWNLOAD_FAILED, "Searching the download folder"));
+                }));
 
         // remember the last media type downloaded by the user
         prefs.edit().putString(getString(R.string.last_used_download_type), selectedMediaType)
