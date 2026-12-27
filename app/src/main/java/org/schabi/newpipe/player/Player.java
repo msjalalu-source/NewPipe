@@ -199,6 +199,10 @@ public final class Player implements PlaybackListener, Listener {
     private PlayQueueItem currentItem;
     @Nullable
     private MediaItemTag currentMetadata;
+
+    private static final int MAX_FORBIDDEN_RETRIES = 2;
+    private String forbiddenRetryUrl;
+    private int forbiddenRetryCount;
     @Nullable
     private Bitmap currentThumbnail;
     @Nullable
@@ -1558,6 +1562,13 @@ public final class Player implements PlaybackListener, Listener {
         saveStreamProgressState();
         boolean isCatchableException = false;
 
+        if (retryAfterForbidden(error)) {
+            if (fragmentListener != null) {
+                fragmentListener.onPlayerError(error, true);
+            }
+            return;
+        }
+
         switch (error.errorCode) {
             case ERROR_CODE_BEHIND_LIVE_WINDOW:
                 isCatchableException = true;
@@ -1604,6 +1615,38 @@ public final class Player implements PlaybackListener, Listener {
         if (fragmentListener != null) {
             fragmentListener.onPlayerError(error, isCatchableException);
         }
+    }
+
+    /**
+     * On HTTP 403 drop the cached stream info and reload, at most a few times per video.
+     * See TeamNewPipe/NewPipe issue 13824.
+     */
+    private boolean retryAfterForbidden(@NonNull final PlaybackException error) {
+        final Throwable cause = error.getCause();
+        if (!(cause instanceof com.google.android.exoplayer2.upstream.HttpDataSource
+                .InvalidResponseCodeException)
+                || ((com.google.android.exoplayer2.upstream.HttpDataSource
+                .InvalidResponseCodeException) cause).responseCode != 403
+                || currentMetadata == null || exoPlayerIsNull() || playQueue == null) {
+            return false;
+        }
+
+        final String url = currentMetadata.getStreamUrl();
+        if (!url.equals(forbiddenRetryUrl)) {
+            forbiddenRetryUrl = url;
+            forbiddenRetryCount = 0;
+        }
+        if (forbiddenRetryCount >= MAX_FORBIDDEN_RETRIES) {
+            return false;
+        }
+        forbiddenRetryCount++;
+
+        org.schabi.newpipe.util.InfoCache.getInstance().removeInfo(
+                currentMetadata.getServiceId(), url,
+                org.schabi.newpipe.util.InfoCache.Type.STREAM);
+        setRecovery();
+        reloadPlayQueueManager();
+        return true;
     }
 
     private void createErrorNotification(@NonNull final PlaybackException error) {
