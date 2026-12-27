@@ -74,6 +74,7 @@ public class DownloadManager {
         mMainStorageAudio = storageAudio;
         mMainStorageVideo = storageVideo;
         mMissionsFinished = loadFinishedMissions();
+        removeMissingFinishedMissions();
         mPendingMissionsDir = getPendingDir(context);
 
         loadPendingMissions(context);
@@ -114,19 +115,29 @@ public class DownloadManager {
     private ArrayList<FinishedMission> loadFinishedMissions() {
         ArrayList<FinishedMission> finishedMissions = mFinishedMissionStore.loadFinishedMissions();
 
-        // check if the files exists, otherwise, forget the download
-        for (int i = finishedMissions.size() - 1; i >= 0; i--) {
-            FinishedMission mission = finishedMissions.get(i);
-
-            if (!mission.storage.existsAsFile()) {
-                if (DEBUG) Log.d(TAG, "downloaded file removed: " + mission.storage.getName());
-
-                mFinishedMissionStore.deleteMission(mission);
-                finishedMissions.remove(i);
-            }
-        }
-
         return finishedMissions;
+    }
+
+    /**
+     * Forgets finished missions whose file does not exist anymore, without blocking the caller.
+     */
+    private void removeMissingFinishedMissions() {
+        final List<FinishedMission> snapshot = new ArrayList<>(mMissionsFinished);
+        new Thread(() -> {
+            for (final FinishedMission mission : snapshot) {
+                try {
+                    if (!mission.storage.existsAsFile()) {
+                        synchronized (DownloadManager.this) {
+                            if (mMissionsFinished.remove(mission)) {
+                                mFinishedMissionStore.deleteMission(mission);
+                            }
+                        }
+                    }
+                } catch (final Exception e) {
+                    Log.e(TAG, "cannot check a finished download", e);
+                }
+            }
+        }).start();
     }
 
     private void loadPendingMissions(Context ctx) {
