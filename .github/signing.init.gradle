@@ -1,0 +1,13 @@
+allprojects { p ->
+  p.plugins.withId('com.android.application') {
+    if (System.getenv('KEYSTORE_FILE')) {
+      p.android.signingConfigs.create('ciRelease') {
+        storeFile p.file(System.getenv('KEYSTORE_FILE'))
+        storePassword System.getenv('KEYSTORE_PASSWORD')
+        keyAlias System.getenv('KEY_ALIAS')
+        keyPassword System.getenv('KEY_PASSWORD')
+      }
+      p.android.buildTypes.release.signingConfig = p.android.signingConfigs.ciRelease
+    }
+  }
+}
