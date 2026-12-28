@@ -243,6 +243,22 @@ public class StreamItemAdapter<T extends Stream, U extends Stream> extends BaseA
                     ? "--.-" : context.getString(R.string.unknown_content);
             this.streamFormats = new MediaFormat[streamsList.size()];
             resetInfo();
+
+            // YouTube often sends the size together with the stream, so show it immediately
+            for (int i = 0; i < streamsList.size(); i++) {
+                final T stream = streamsList.get(i);
+                long length = -1;
+                if (stream instanceof VideoStream
+                        && ((VideoStream) stream).getItagItem() != null) {
+                    length = ((VideoStream) stream).getItagItem().getContentLength();
+                } else if (stream instanceof AudioStream
+                        && ((AudioStream) stream).getItagItem() != null) {
+                    length = ((AudioStream) stream).getItagItem().getContentLength();
+                }
+                if (length > 0) {
+                    streamSizes[i] = length;
+                }
+            }
         }
 
         /**
