@@ -120,6 +120,7 @@ configure<ApplicationExtension> {
 
     androidResources {
         generateLocaleConfig = true
+        localeFilters += listOf("en")
     }
 
     buildFeatures {
