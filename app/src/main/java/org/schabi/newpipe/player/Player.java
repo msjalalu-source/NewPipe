@@ -1617,7 +1617,7 @@ public final class Player implements PlaybackListener, Listener {
         }
     }
 
-    /**
+    /*
      * On HTTP 403 drop the cached stream info and reload, at most a few times per video.
      * See TeamNewPipe/NewPipe issue 13824.
      */
