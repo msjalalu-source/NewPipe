@@ -280,18 +280,24 @@ public class StreamItemAdapter<T extends Stream, U extends Stream> extends BaseA
                     if (!changeSize && !changeFormat) {
                         continue;
                     }
-                    final Response response = DownloaderImpl.getInstance()
-                            .head(stream.getContent());
-                    if (changeSize) {
-                        final String contentLength = response.getHeader("Content-Length");
-                        if (!isNullOrEmpty(contentLength)) {
-                            streamsWrapper.setSize(stream, Long.parseLong(contentLength));
-                            hasChanged = true;
+                    try {
+                        final Response response = DownloaderImpl.getInstance()
+                                .head(stream.getContent());
+                        if (changeSize) {
+                            final String contentLength = response.getHeader("Content-Length");
+                            if (!isNullOrEmpty(contentLength)) {
+                                streamsWrapper.setSize(stream, Long.parseLong(contentLength));
+                                hasChanged = true;
+                            }
                         }
-                    }
-                    if (changeFormat) {
-                        hasChanged = retrieveMediaFormat(stream, streamsWrapper, response)
-                                || hasChanged;
+                        if (changeFormat) {
+                            hasChanged = retrieveMediaFormat(stream, streamsWrapper, response)
+                                    || hasChanged;
+                        }
+                    } catch (final Exception e) {
+                        if (Thread.currentThread().isInterrupted()) {
+                            break;
+                        }
                     }
                 }
                 return hasChanged;
