@@ -345,6 +345,17 @@ public class DownloadManagerService extends Service {
         mForeground = state;
     }
 
+    // Android closes the app if too much data is sent to a service, so send only what is used
+    private static StreamInfo smallCopy(final StreamInfo info) {
+        final StreamInfo copy = new StreamInfo(info.getServiceId(), info.getUrl(),
+                info.getOriginalUrl(), info.getStreamType(), info.getId(), info.getName(),
+                info.getAgeLimit());
+        copy.setCategory(info.getCategory());
+        copy.setUploaderName(info.getUploaderName());
+        copy.setUploadDate(info.getUploadDate());
+        return copy;
+    }
+
     /**
      * Start a new download mission
      *
@@ -375,7 +386,7 @@ public class DownloadManagerService extends Service {
                 .putExtra(EXTRA_PARENT_PATH, storage.getParentUri())
                 .putExtra(EXTRA_PATH, storage.getUri())
                 .putExtra(EXTRA_STORAGE_TAG, storage.getTag())
-                .putExtra(EXTRA_STREAM_INFO, streamInfo);
+                .putExtra(EXTRA_STREAM_INFO, smallCopy(streamInfo));
 
         context.startService(intent);
     }

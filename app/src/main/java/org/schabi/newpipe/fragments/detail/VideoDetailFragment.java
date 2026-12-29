@@ -1527,11 +1527,27 @@ public final class VideoDetailFragment
         binding.detailSubChannelThumbnailView.setImageBitmap(null);
     }
 
+    /** Starts the download service early, so the first download does not wait for it. */
+    private void warmUpDownloadService() {
+        if (org.schabi.newpipe.settings.NewPipeSettings.useStorageAccessFramework(activity)
+                || androidx.core.content.ContextCompat.checkSelfPermission(activity,
+                        android.Manifest.permission.READ_EXTERNAL_STORAGE)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            try {
+                activity.startService(new android.content.Intent(activity,
+                        us.shandian.giga.service.DownloadManagerService.class));
+            } catch (final IllegalStateException e) {
+                android.util.Log.w(TAG, "cannot start the download service now", e);
+            }
+        }
+    }
+
     @Override
     public void handleResult(@NonNull final StreamInfo info) {
         super.handleResult(info);
 
         currentInfo = info;
+        warmUpDownloadService();
         setInitialData(info.getServiceId(), info.getOriginalUrl(), info.getName(), playQueue);
 
         updateTabs(info);
